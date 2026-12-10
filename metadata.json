@@ -1,0 +1,6 @@
+{
+  "name": "FicheCahier",
+  "description": "Générateur de fiches de révision, d'exercices et de préparation aux devoirs à partir de photos de cahier, adapté au programme de chaque classe.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

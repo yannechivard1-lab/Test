@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserPreference(data, userId) {
+      return data.keys().hasAll(['userId', 'preferredGrade', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'preferredGrade', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == userId &&
+             data.preferredGrade is string && data.preferredGrade.size() >= 1 && data.preferredGrade.size() <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVisualAid(visual) {
+      return visual is map &&
+             visual.keys().hasAll(['kind', 'title', 'instructions', 'documentText', 'labelsToPlace', 'correctionHint']) &&
+             visual.keys().hasOnly(['kind', 'title', 'instructions', 'documentText', 'labelsToPlace', 'correctionHint']) &&
+             visual.kind in ['NONE', 'SCHEMA', 'MAP', 'DOCUMENT'] &&
+             visual.title is string && visual.title.size() <= 250 &&
+             visual.instructions is string && visual.instructions.size() <= 2000 &&
+             visual.documentText is string && visual.documentText.size() <= 4000 &&
+             visual.labelsToPlace is list && visual.labelsToPlace.size() <= 20 &&
+             (visual.labelsToPlace.size() == 0 || visual.labelsToPlace[0] is string) &&
+             visual.correctionHint is string && visual.correctionHint.size() <= 2000;
+    }
+
+    function isValidStudySheet(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'title', 'sheetType', 'gradeLevel', 'subject',
+               'curriculumNote', 'estimatedPages', 'photoCount',
+               'missingElements', 'vocabulary', 'fillInBlanks',
+               'visualAid', 'lessonSummary', 'exercises', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'title', 'sheetType', 'gradeLevel', 'subject',
+               'curriculumNote', 'estimatedPages', 'photoCount',
+               'missingElements', 'vocabulary', 'fillInBlanks',
+               'visualAid', 'lessonSummary', 'exercises', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.sheetType in ['REVISION', 'EXERCICES', 'DEVOIR'] &&
+             data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 50 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+             data.curriculumNote is string && data.curriculumNote.size() <= 2000 &&
+             data.estimatedPages is int && data.estimatedPages >= 1 && data.estimatedPages <= 2 &&
+             data.photoCount is int && data.photoCount >= 1 && data.photoCount <= 30 &&
+             data.missingElements is list && data.missingElements.size() <= 20 &&
+             (data.missingElements.size() == 0 || data.missingElements[0] is string) &&
+             data.vocabulary is list && data.vocabulary.size() <= 30 &&
+             data.fillInBlanks is list && data.fillInBlanks.size() <= 25 &&
+             isValidVisualAid(data.visualAid) &&
+             data.lessonSummary is string && data.lessonSummary.size() <= 12000 &&
+             data.exercises is list && data.exercises.size() <= 12 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserPreference(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserPreference(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['preferredGrade', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /sheets/{sheetId} {
+        allow get: if isOwner(userId) && isValidId(sheetId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sheetId) &&
+                         isValidStudySheet(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(sheetId) &&
+                         isValidStudySheet(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'curriculumNote', 'lessonSummary', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(sheetId);
+      }
+    }
+  }
+}

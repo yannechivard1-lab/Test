@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Stores the student's preferred grade level (classe) for curriculum alignment.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "preferredGrade": {
+          "type": "string",
+          "description": "Last selected school grade level (e.g. 6e, 4e, Terminale)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "preferredGrade", "createdAt", "updatedAt"]
+    },
+    "StudySheet": {
+      "title": "StudySheet",
+      "description": "Generated 1-to-2 page study sheet (revision, exercises, or exam prep) from notebook photos.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the study sheet."
+        },
+        "sheetType": {
+          "type": "string",
+          "enum": ["REVISION", "EXERCICES", "DEVOIR"],
+          "description": "Category of the generated study sheet."
+        },
+        "gradeLevel": {
+          "type": "string",
+          "description": "French school grade level (classe) used for curriculum alignment."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Academic subject detected or specified."
+        },
+        "curriculumNote": {
+          "type": "string",
+          "description": "Alignment summary with the official curriculum for the grade level."
+        },
+        "estimatedPages": {
+          "type": "integer",
+          "description": "Target printable page count (1 or 2)."
+        },
+        "photoCount": {
+          "type": "integer",
+          "description": "Number of notebook photos analyzed."
+        },
+        "missingElements": {
+          "type": "array",
+          "description": "Important curriculum elements added automatically when missing from photos."
+        },
+        "vocabulary": {
+          "type": "array",
+          "description": "Key vocabulary terms and definitions."
+        },
+        "fillInBlanks": {
+          "type": "array",
+          "description": "Fill-in-the-blank trace ecrite sentences and answer keys."
+        },
+        "visualAid": {
+          "type": "object",
+          "description": "Diagram, base map, or document analysis prompt tailored to the subject."
+        },
+        "lessonSummary": {
+          "type": "string",
+          "description": "Structured lesson and trace ecrite summary."
+        },
+        "exercises": {
+          "type": "array",
+          "description": "Similar and complementary practice exercises with corrections."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "sheetType",
+        "gradeLevel",
+        "subject",
+        "curriculumNote",
+        "estimatedPages",
+        "photoCount",
+        "missingElements",
+        "vocabulary",
+        "fillInBlanks",
+        "visualAid",
+        "lessonSummary",
+        "exercises",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "User grade preference document scoped to the authenticated user."
+    },
+    "/users/{userId}/sheets/{sheetId}": {
+      "schema": { "$ref": "#/entities/StudySheet" },
+      "description": "Saved study sheets generated from notebook photos, owned by userId."
+    }
+  }
+}

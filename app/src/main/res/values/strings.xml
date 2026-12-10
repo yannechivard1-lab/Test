@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">FicheCahier</string>
+    <string name="nav_create">Créer</string>
+    <string name="nav_library">Mes fiches</string>
+    <string name="btn_camera">Photo</string>
+    <string name="btn_gallery">Galerie</string>
+    <string name="btn_generate">Générer la fiche</string>
+    <string name="error_no_camera_app">Aucune application appareil photo disponible sur cet appareil.</string>
+    <string name="error_no_photos">Ajoutez au moins une photo de votre cahier pour générer la fiche.</string>
+</resources>
